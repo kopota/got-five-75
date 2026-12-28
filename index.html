@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GOT FIVE! 75（5人用オリジナル）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Segoe UI", sans-serif;
+      background: #efe6cf;
+      color: #2b241d;
+    }
+    /* 写真準拠のタイル色 */
+    .tile-green  { background: #3f9c42; color: #fff; border-color: #2a6e2d; }
+    .tile-purple { background: #b57eb7; color: #fff; border-color: #7c4d7e; }
+    .tile-blue   { background: #4f98cf; color: #fff; border-color: #2f6a99; }
+    .tile-red    { background: #d65b36; color: #fff; border-color: #9c381b; }
+    .tile-yellow { background: #f29d1e; color: #fff; border-color: #b56f0a; }
+
+    /* 写真のボード風スタイル */
+    .game-board-frame {
+      background: #efe0a8;
+      border: 3px solid #c9b571;
+      box-shadow: inset 0 2px 6px rgba(255,255,255,0.6), 0 4px 10px rgba(80,60,20,0.18);
+    }
+    .guess-slot-box {
+      background: #f8f9fa;
+      border: 3px solid #7f43a6;
+      border-radius: 14px 14px 6px 6px;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.12);
+    }
+    .board-arch-tile {
+      border-radius: 10px 10px 4px 4px;
+      border: 2px solid rgba(0,0,0,0.18);
+      box-shadow: 0 2px 0 rgba(0,0,0,0.15);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.08s ease, opacity 0.15s ease, filter 0.15s ease;
+    }
+    .board-arch-tile:active { transform: scale(0.92); }
+    .num-outline {
+      text-shadow: -1px -1px 0 rgba(0,0,0,0.45), 1px -1px 0 rgba(0,0,0,0.45), -1px 1px 0 rgba(0,0,0,0.45), 1px 1px 0 rgba(0,0,0,0.45);
+    }
+    .dot-white {
+      display: inline-block;
+      width: 5px;
+      height: 5px;
+      border-radius: 9999px;
+      background: #fff;
+      box-shadow: 0 0 0 1px rgba(0,0,0,0.45);
+    }
+    .memo-out {
+      opacity: 0.22;
+      filter: grayscale(0.9);
+      text-decoration: line-through;
+    }
+    .eraser-active {
+      background: #dc2626 !important;
+      color: #fff !important;
+      border-color: #991b1b !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+  <div id="app" class="max-w-4xl mx-auto px-3 py-4">
+
+    <!-- ヘッダー -->
+    <header class="flex items-center justify-between mb-3">
+      <div>
+        <h1 class="text-xl font-black tracking-tight text-amber-950">
+          GOT FIVE! 75 <span class="text-xs font-bold bg-amber-900 text-amber-50 px-2 py-0.5 rounded-full align-middle">5人用・オリジナル</span>
+        </h1>
+        <p class="text-xs text-amber-900/70">2〜5人・1〜75（5色×15枚）論理推理オンライン対戦</p>
+      </div>
+      <div id="room-badge" class="hidden text-right">
+        <span class="text-[10px] font-bold text-amber-900/70 block">ROOM</span>
+        <span id="room-code-display" class="text-lg font-black tracking-widest bg-white border-2 border-amber-900/20 px-2.5 py-0.5 rounded-lg">----</span>
+      </div>
+    </header>
+
+    <!-- ホーム画面 -->
+    <section id="view-home" class="bg-white rounded-2xl shadow-sm border border-amber-900/15 p-5 space-y-4">
+      <div>
+        <label class="block text-xs font-bold text-amber-950 mb-1">ニックネーム</label>
+        <input id="input-name" type="text" maxlength="10" placeholder="例：そえた"
+          class="w-full px-3 py-2.5 rounded-xl border-2 border-amber-900/20 focus:border-amber-700 outline-none text-base font-bold" />
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+        <button id="btn-create-room" class="w-full py-3.5 rounded-xl bg-amber-900 text-white font-black shadow hover:bg-amber-800 active:scale-[0.98]">
+          新しい部屋を作る
+        </button>
+
+        <div class="flex gap-2">
+          <input id="input-room-code" type="text" inputmode="numeric" maxlength="4" placeholder="4桁コード"
+            class="w-28 px-3 py-2.5 rounded-xl border-2 border-amber-900/20 text-center text-base font-black tracking-widest outline-none focus:border-amber-700" />
+          <button id="btn-join-room" class="flex-1 py-3 rounded-xl bg-emerald-700 text-white font-black shadow hover:bg-emerald-600 active:scale-[0.98]">
+            参加する
+          </button>
+        </div>
+      </div>
+
+      <div class="text-xs text-amber-900/75 bg-amber-50 rounded-xl p-3 space-y-1 leading-relaxed">
+        <p class="font-bold text-amber-950">■ ルール概要（5人用・75枚拡張版）</p>
+        <p>・75枚のタイル（緑・紫・水色・赤・黄の5色×各15枚・各1〜3ドット）から各プレイヤー5枚（各色1枚）を伏せて昇順に並べる。</p>
+        <p>・自分の5枚は見えず、他人の5枚はすべて見える。</p>
+        <p>・手番で「①山札から1枚公開」→「②公開タイル1枚を使って分類（CATEGORISE）か比較（COMPARE）」。</p>
+        <p>・いつでも「GOT FIVE!」宣言可能。5枚完全一致で即勝利、1つでも違うと脱落。</p>
+      </div>
+    </section>
+
+    <!-- ロビー画面 -->
+    <section id="view-lobby" class="hidden bg-white rounded-2xl shadow-sm border border-amber-900/15 p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-black">参加者ロビー（2〜5人）</h2>
+        <span id="lobby-count" class="text-xs font-bold bg-amber-100 text-amber-900 px-2.5 py-1 rounded-full">0 / 5</span>
+      </div>
+      <ul id="lobby-players" class="space-y-2"></ul>
+      <div class="flex gap-2 pt-2">
+        <button id="btn-start-game" class="hidden flex-1 py-3.5 rounded-xl bg-amber-900 text-white font-black shadow hover:bg-amber-800 disabled:opacity-40">
+          ゲームスタート！
+        </button>
+        <button id="btn-leave-room" class="px-4 py-3.5 rounded-xl bg-stone-200 text-stone-800 font-bold hover:bg-stone-300">
+          退出
+        </button>
+      </div>
+      <p id="lobby-hint" class="text-xs text-center text-stone-500">ホストがゲームを開始するまでお待ちください。</p>
+    </section>
+
+    <!-- ゲーム画面 -->
+    <section id="view-game" class="hidden space-y-3">
+
+      <!-- 勝敗 / ターンバナー -->
+      <div id="status-banner" class="rounded-2xl p-3 font-bold text-sm shadow-sm flex items-center justify-between bg-amber-900 text-white">
+        <span id="turn-text">読み込み中...</span>
+        <button id="btn-open-declare" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-black shadow">
+          GOT FIVE! 宣言
+        </button>
+      </div>
+
+      <!-- 場の公開タイル & 山札 -->
+      <div class="bg-white rounded-2xl border border-amber-900/15 p-3 shadow-sm space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-black text-amber-950">公開タイル（<span id="public-count">0</span>枚）</span>
+          <span class="text-[11px] font-bold text-stone-500">山札残り: <span id="deck-total">0</span>枚</span>
+        </div>
+
+        <div id="draw-controls" class="grid grid-cols-5 gap-1.5"></div>
+        <div id="public-tiles" class="flex flex-wrap gap-1.5 min-h-[48px] p-1.5 rounded-xl bg-amber-50/70 border border-dashed border-amber-900/20"></div>
+
+        <!-- ヒント選択パネル -->
+        <div id="clue-panel" class="hidden bg-amber-100/80 border border-amber-900/20 rounded-xl p-2.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black text-amber-950">ヒントを聞く：<span id="selected-clue-tile-label" class="underline">タイル未選択</span></span>
+            <button id="btn-cancel-clue" class="text-[11px] font-bold text-stone-600 underline">解除</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-ask-categorise" class="py-2 rounded-lg bg-indigo-700 text-white text-xs font-black disabled:opacity-40">
+              分類（CATEGORISE）<br><span class="text-[10px] font-normal">昇順のどこに入るか</span>
+            </button>
+            <button id="btn-ask-compare" class="py-2 rounded-lg bg-teal-700 text-white text-xs font-black disabled:opacity-40">
+              比較（COMPARE）<br><span class="text-[10px] font-normal">ドット数が同じか</span>
+            </button>
+          </div>
+          <div id="compare-slot-picker" class="hidden pt-1">
+            <p class="text-[11px] font-bold text-teal-900 mb-1">どの自分のタイル（左から1〜5番目）と比較する？</p>
+            <div id="compare-slots" class="grid grid-cols-5 gap-1.5"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 自分のスタンド（色の順番を明記） -->
+      <div class="bg-white rounded-2xl border-2 border-amber-900/30 p-3 shadow-sm space-y-2">
+        <div class="flex items-center justify-between flex-wrap gap-1">
+          <span class="text-xs font-black text-amber-950">あなたのスタンド（左が小 → 右が大）</span>
+          <span id="my-elim-badge" class="hidden text-[11px] font-black bg-stone-800 text-white px-2 py-0.5 rounded-full">脱落</span>
+        </div>
+        <div id="my-color-order-bar" class="flex items-center gap-1 flex-wrap bg-amber-50 border border-amber-900/15 rounded-xl px-2.5 py-1.5 text-[11px] font-black text-amber-950"></div>
+        <div id="my-stand-area" class="space-y-1.5"></div>
+      </div>
+
+      <!-- 他プレイヤーのスタンド -->
+      <div id="opponents-area" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+
+      <!-- 写真準拠 消すためのメモボード（クリーム背景・紫矢印＋仮メモ枠・アーチ型75枚） -->
+      <div class="game-board-frame rounded-2xl p-3 space-y-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="text-xs font-black text-amber-950">推理ボード（1〜75）</span>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button id="btn-clear-initial" title="他人の手札と公開タイルを一括で暗転"
+              class="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/90 hover:bg-white text-amber-950 border border-amber-900/25 text-[11px] font-black shadow-sm active:scale-95">
+              <span>🧹</span><span>初期配置を消す</span>
+            </button>
+            <button id="btn-toggle-eraser" title="タップしたマスを元の明るさに戻す消しゴムモード"
+              class="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/90 hover:bg-white text-stone-800 border border-stone-400 text-[11px] font-black shadow-sm active:scale-95">
+              <span>🧽</span><span>消しゴム: OFF</span>
+            </button>
+            <button id="btn-reset-memo" class="px-2 py-1 rounded-lg bg-stone-200/90 hover:bg-stone-300 text-stone-700 text-[11px] font-bold">
+              全解除
+            </button>
+          </div>
+        </div>
+
+        <!-- 紫の矢印＋5つの仮予想入力枠 -->
+        <div class="relative pt-1 pb-2">
+          <div class="relative flex items-center gap-1.5 px-6 z-10">
+            <input data-guess-idx="0" type="text" placeholder="候補" class="guess-input guess-slot-box w-full h-11 px-1 text-center text-[11px] font-black text-slate-900 outline-none focus:ring-2 focus:ring-purple-500" />
+            <input data-guess-idx="1" type="text" placeholder="候補" class="guess-input guess-slot-box w-full h-11 px-1 text-center text-[11px] font-black text-slate-900 outline-none focus:ring-2 focus:ring-purple-500" />
+            <input data-guess-idx="2" type="text" placeholder="候補" class="guess-input guess-slot-box w-full h-11 px-1 text-center text-[11px] font-black text-slate-900 outline-none focus:ring-2 focus:ring-purple-500" />
+            <input data-guess-idx="3" type="text" placeholder="候補" class="guess-input guess-slot-box w-full h-11 px-1 text-center text-[11px] font-black text-slate-900 outline-none focus:ring-2 focus:ring-purple-500" />
+            <input data-guess-idx="4" type="text" placeholder="候補" class="guess-input guess-slot-box w-full h-11 px-1 text-center text-[11px] font-black text-slate-900 outline-none focus:ring-2 focus:ring-purple-500" />
+          </div>
+          <div class="relative -mt-3 h-4 rounded-full flex items-center justify-between px-1.5" style="background:#7f43a6;">
+            <span class="w-4 h-4 rounded-full bg-white text-[#7f43a6] text-xs font-black flex items-center justify-center leading-none">−</span>
+            <span class="w-4 h-4 rounded-full bg-white text-[#7f43a6] text-xs font-black flex items-center justify-center leading-none">＋</span>
+          </div>
+        </div>
+        <p class="text-[10px] text-amber-950/75 -mt-1.5">※上の白い枠には「12,17,72」のように当たりそうな候補数字を複数個メモできます。</p>
+
+        <!-- 75枚ボード（アーチ型タイル×15列×5行） -->
+        <div id="memo-board" class="space-y-1.5 overflow-x-auto pb-1"></div>
+        <p id="memo-hint" class="text-[10px] text-amber-950/80">※タップで「暗転（消去）⇔ 明るく戻す」。消しゴムON時はタップで確実に明るい状態に戻します。</p>
+      </div>
+
+      <!-- 履歴ログ -->
+      <div class="bg-white rounded-2xl border border-amber-900/15 p-3 shadow-sm">
+        <span class="text-xs font-black text-amber-950 block mb-1.5">ログ</span>
+        <ul id="game-logs" class="text-xs space-y-1 max-h-36 overflow-y-auto text-stone-700"></ul>
+      </div>
+
+      <!-- ゲーム終了後コントロール -->
+      <div id="post-game-bar" class="hidden flex gap-2">
+        <button id="btn-rematch" class="flex-1 py-3 rounded-xl bg-amber-900 text-white font-black">もう一度遊ぶ</button>
+        <button id="btn-back-home" class="px-4 py-3 rounded-xl bg-stone-200 text-stone-800 font-bold">ホームへ</button>
+      </div>
+    </section>
+
+    <!-- GOT FIVE! 宣言モーダル -->
+    <div id="modal-declare" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl">
+        <h3 class="text-lg font-black text-rose-700">GOT FIVE! 宣言</h3>
+        <p class="text-xs text-stone-600">自分の5つの数字（1〜75）を<strong>小さい順（昇順）</strong>に入力してください。1つでも間違うと脱落します。</p>
+        <div class="grid grid-cols-5 gap-1.5">
+          <input type="number" min="1" max="75" class="declare-input w-full py-2 text-center font-black border-2 border-stone-300 rounded-lg" placeholder="1st" />
+          <input type="number" min="1" max="75" class="declare-input w-full py-2 text-center font-black border-2 border-stone-300 rounded-lg" placeholder="2nd" />
+          <input type="number" min="1" max="75" class="declare-input w-full py-2 text-center font-black border-2 border-stone-300 rounded-lg" placeholder="3rd" />
+          <input type="number" min="1" max="75" class="declare-input w-full py-2 text-center font-black border-2 border-stone-300 rounded-lg" placeholder="4th" />
+          <input type="number" min="1" max="75" class="declare-input w-full py-2 text-center font-black border-2 border-stone-300 rounded-lg" placeholder="5th" />
+        </div>
+        <div class="flex gap-2">
+          <button id="btn-submit-declare" class="flex-1 py-3 rounded-xl bg-rose-600 text-white font-black">宣言する！</button>
+          <button id="btn-close-declare" class="px-4 py-3 rounded-xl bg-stone-200 text-stone-700 font-bold">キャンセル</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // ▼ 既存プロジェクト quiz-c6e40 の設定（必要に応じて apiKey / appId 等をいいセン！側から転記）
+    const firebaseConfig = {
+    apiKey: "AIzaSyCvBKFwYfP-xG_HO3pT3xBvFfqswfu2qiM",
+    authDomain: "quiz-c6e40.firebaseapp.com",
+    projectId: "quiz-c6e40",
+    storageBucket: "quiz-c6e40.firebasestorage.app",
+    messagingSenderId: "1032003567250",
+    appId: "1:1032003567250:web:52d6344fafe82756fcb04b"
+  };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // ─── 定数・タイル定義（5色×15枚＝計75枚・最大5人） ───
+    const MAX_NUM = 75;
+    const MAX_PLAYERS = 5;
+
+    const COLORS = [
+      { id: "green",  label: "緑",   cls: "tile-green",  hex: "#3f9c42" },
+      { id: "purple", label: "紫",   cls: "tile-purple", hex: "#b57eb7" },
+      { id: "blue",   label: "水色", cls: "tile-blue",   hex: "#4f98cf" },
+      { id: "red",    label: "赤",   cls: "tile-red",    hex: "#d65b36" },
+      { id: "yellow", label: "黄",   cls: "tile-yellow", hex: "#f29d1e" }
+    ];
+
+    // 1〜75: 色 = (n - 1) % 5, ドット = (Math.floor((n - 1) / 5) % 3) + 1
+    // 13〜15列目: 緑(61,66,71), 紫(62,67,72), 水色(63,68,73), 赤(64,69,74), 黄(65,70,75)
+    function buildAllTiles() {
+      const list = [];
+      for (let n = 1; n <= MAX_NUM; n++) {
+        const cIdx = (n - 1) % 5;
+        const dots = (Math.floor((n - 1) / 5) % 3) + 1;
+        list.push({ num: n, color: COLORS[cIdx].id, dots });
+      }
+      return list;
+    }
+    const ALL_TILES = buildAllTiles();
+    const TILE_MAP = Object.fromEntries(ALL_TILES.map(t => [t.num, t]));
+    const COLOR_META = Object.fromEntries(COLORS.map(c => [c.id, c]));
+
+    function dotsStr(d) { return "●".repeat(d); }
+    function dotsHtml(d) {
+      return `<span class="flex items-center justify-center gap-[2px] mt-[2px]">${'<span class="dot-white"></span>'.repeat(d)}</span>`;
+    }
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // ─── 状態管理 ───
+    let myUid = null;
+    let currentRoomId = null;
+    let roomData = null;
+    let unsubRoom = null;
+    let selectedClueNum = null;
+    let memoState = {};
+    let eraserMode = false;
+    let guessDrafts = ["", "", "", "", ""];
+
+    const $ = id => document.getElementById(id);
+
+    document.querySelectorAll(".guess-input").forEach(input => {
+      input.addEventListener("input", (e) => {
+        const idx = Number(e.target.dataset.guessIdx);
+        guessDrafts[idx] = e.target.value;
+      });
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        myUid = user.uid;
+      } else {
+        try {
+          const res = await signInAnonymously(auth);
+          myUid = res.user.uid;
+        } catch (e) {
+          alert("認証エラー: " + e.message);
+        }
+      }
+    });
+
+    function getMyName() {
+      const v = $("input-name").value.trim();
+      return v || "プレイヤー";
+    }
+
+    function showView(name) {
+      ["home", "lobby", "game"].forEach(v => {
+        $("view-" + v).classList.toggle("hidden", v !== name);
+      });
+      $("room-badge").classList.toggle("hidden", name === "home");
+      if (currentRoomId) $("room-code-display").textContent = currentRoomId;
+    }
+
+    // ─── 部屋作成・参加 ───
+    $("btn-create-room").addEventListener("click", async () => {
+      if (!myUid) return alert("認証中です。少し待って再度押してください。");
+      const name = getMyName();
+      const btn = $("btn-create-room");
+      btn.disabled = true;
+      try {
+        let code = "";
+        for (let i = 0; i < 10; i++) {
+          const c = String(Math.floor(1000 + Math.random() * 9000));
+          const snap = await getDoc(doc(db, "got_five_rooms", c));
+          if (!snap.exists()) { code = c; break; }
+        }
+        if (!code) throw new Error("空きルームコードを取得できませんでした。");
+        await setDoc(doc(db, "got_five_rooms", code), {
+          hostUid: myUid,
+          phase: "lobby",
+          turnPhase: "reveal",
+          turnIndex: 0,
+          playerOrder: [myUid],
+          players: {
+            [myUid]: {
+              name,
+              eliminated: false,
+              hand: [],
+              categorised: { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [] },
+              compared: { 0: [], 1: [], 2: [], 3: [], 4: [] }
+            }
+          },
+          decks: { green: [], purple: [], blue: [], red: [], yellow: [] },
+          publicTiles: [],
+          winnerUid: null,
+          logs: [`${name} が部屋を作成しました`],
+          updatedAt: serverTimestamp()
+        });
+        subscribeRoom(code);
+      } catch (e) {
+        alert("部屋作成エラー: " + e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $("btn-join-room").addEventListener("click", async () => {
+      if (!myUid) return alert("認証中です。");
+      const code = $("input-room-code").value.trim();
+      if (!/^\d{4}$/.test(code)) return alert("4桁のルームコードを入力してください。");
+      const btn = $("btn-join-room");
+      btn.disabled = true;
+      try {
+        const ref = doc(db, "got_five_rooms", code);
+        const snap = await getDoc(ref);
+        if (!snap.exists()) return alert("部屋が見つかりません。");
+        const data = snap.data();
+        if (data.phase !== "lobby" && !data.players[myUid]) {
+          return alert("すでにゲームが始まっています。");
+        }
+        if (!data.players[myUid]) {
+          if (data.playerOrder.length >= MAX_PLAYERS) return alert(`満員（${MAX_PLAYERS}人）です。`);
+          const name = getMyName();
+          await updateDoc(ref, {
+            playerOrder: [...data.playerOrder, myUid],
+            [`players.${myUid}`]: {
+              name,
+              eliminated: false,
+              hand: [],
+              categorised: { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [] },
+              compared: { 0: [], 1: [], 2: [], 3: [], 4: [] }
+            },
+            logs: [...(data.logs || []), `${name} が参加しました`],
+            updatedAt: serverTimestamp()
+          });
+        }
+        subscribeRoom(code);
+      } catch (e) {
+        alert("参加エラー: " + e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $("btn-leave-room").addEventListener("click", () => {
+      if (unsubRoom) { unsubRoom(); unsubRoom = null; }
+      currentRoomId = null;
+      roomData = null;
+      showView("home");
+    });
+
+    function subscribeRoom(code) {
+      if (unsubRoom) unsubRoom();
+      currentRoomId = code;
+      unsubRoom = onSnapshot(doc(db, "got_five_rooms", code), (snap) => {
+        if (!snap.exists()) {
+          alert("部屋が削除されました。");
+          showView("home");
+          return;
+        }
+        roomData = snap.data();
+        render();
+      }, (err) => {
+        alert("同期エラー: " + err.message);
+      });
+    }
+
+    // ─── ゲーム開始 / 再戦 ───
+    async function startNewGame() {
+      if (!roomData || roomData.hostUid !== myUid) return;
+      const order = roomData.playerOrder;
+      if (order.length < 2) return alert("2人以上で開始してください。");
+
+      const decks = {};
+      COLORS.forEach(c => {
+        decks[c.id] = shuffle(ALL_TILES.filter(t => t.color === c.id).map(t => t.num));
+      });
+
+      const updatedPlayers = {};
+      order.forEach(uid => {
+        const hand = COLORS.map(c => decks[c.id].pop()).sort((a, b) => a - b);
+        updatedPlayers[uid] = {
+          name: roomData.players[uid].name,
+          eliminated: false,
+          hand,
+          categorised: { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [] },
+          compared: { 0: [], 1: [], 2: [], 3: [], 4: [] }
+        };
+      });
+
+      const publicTiles = COLORS.map(c => decks[c.id].pop()).sort((a, b) => a - b);
+      const startTurnIdx = Math.floor(Math.random() * order.length);
+      memoState = {};
+      guessDrafts = ["", "", "", "", ""];
+      document.querySelectorAll(".guess-input").forEach(el => el.value = "");
+      selectedClueNum = null;
+
+      await updateDoc(doc(db, "got_five_rooms", currentRoomId), {
+        phase: "playing",
+        turnPhase: "reveal",
+        turnIndex: startTurnIdx,
+        decks,
+        publicTiles,
+        players: updatedPlayers,
+        winnerUid: null,
+        logs: [`ゲーム開始！最初は ${updatedPlayers[order[startTurnIdx]].name} の手番です。`],
+        updatedAt: serverTimestamp()
+      });
+    }
+
+    $("btn-start-game").addEventListener("click", async () => {
+      const btn = $("btn-start-game");
+      btn.disabled = true;
+      try { await startNewGame(); }
+      catch (e) { alert("開始エラー: " + e.message); }
+      finally { btn.disabled = false; }
+    });
+
+    $("btn-rematch").addEventListener("click", async () => {
+      if (roomData.hostUid !== myUid) return alert("ホストが再戦を開始できます。");
+      await startNewGame();
+    });
+
+    $("btn-back-home").addEventListener("click", () => {
+      if (unsubRoom) { unsubRoom(); unsubRoom = null; }
+      currentRoomId = null;
+      roomData = null;
+      showView("home");
+    });
+
+    // ─── アクション処理 ───
+    function nextAliveIndex(fromIdx, players, order) {
+      for (let step = 1; step <= order.length; step++) {
+        const idx = (fromIdx + step) % order.length;
+        if (!players[order[idx]].eliminated) return idx;
+      }
+      return fromIdx;
+    }
+
+    async function drawTileFromDeck(colorId) {
+      const decks = structuredClone(roomData.decks);
+      if (!decks[colorId] || decks[colorId].length === 0) return;
+      const num = decks[colorId].pop();
+      const publicTiles = [...roomData.publicTiles, num].sort((a, b) => a - b);
+      const myName = roomData.players[myUid].name;
+      await updateDoc(doc(db, "got_five_rooms", currentRoomId), {
+        decks,
+        publicTiles,
+        turnPhase: "ask",
+        logs: [`${myName} が${COLOR_META[colorId].label}の山札から「${num}（${dotsStr(TILE_MAP[num].dots)}）」を公開`, ...(roomData.logs || []).slice(0, 40)],
+        updatedAt: serverTimestamp()
+      });
+    }
+
+    async function doCategorise() {
+      if (selectedClueNum == null) return;
+      const p = structuredClone(roomData.players[myUid]);
+      let notch = 5;
+      for (let i = 0; i < 5; i++) {
+        if (selectedClueNum < p.hand[i]) { notch = i; break; }
+      }
+      p.categorised[notch] = [...(p.categorised[notch] || []), selectedClueNum];
+
+      const publicTiles = roomData.publicTiles.filter(n => n !== selectedClueNum);
+      const nextIdx = nextAliveIndex(roomData.turnIndex, roomData.players, roomData.playerOrder);
+      const clueInfo = `分類：${selectedClueNum} → 溝${notch + 1}（${notch === 0 ? "最小の左" : notch === 5 ? "最大の右" : `${notch}番目と${notch + 1}番目の間`}）`;
+      selectedClueNum = null;
+
+      await updateDoc(doc(db, "got_five_rooms", currentRoomId), {
+        [`players.${myUid}`]: p,
+        publicTiles,
+        turnPhase: "reveal",
+        turnIndex: nextIdx,
+        logs: [`${p.name} が ${clueInfo}`, ...(roomData.logs || []).slice(0, 40)],
+        updatedAt: serverTimestamp()
+      });
+    }
+
+    async function doCompare(slotIdx) {
+      if (selectedClueNum == null) return;
+      const p = structuredClone(roomData.players[myUid]);
+      const targetNum = p.hand[slotIdx];
+      const match = TILE_MAP[selectedClueNum].dots === TILE_MAP[targetNum].dots;
+
+      p.compared[slotIdx] = [...(p.compared[slotIdx] || []), { num: selectedClueNum, match }];
+
+      const publicTiles = roomData.publicTiles.filter(n => n !== selectedClueNum);
+      const nextIdx = nextAliveIndex(roomData.turnIndex, roomData.players, roomData.playerOrder);
+      const resLabel = match ? "YES（同じドット数）" : "NO（違うドット数）";
+      selectedClueNum = null;
+      $("compare-slot-picker").classList.add("hidden");
+
+      await updateDoc(doc(db, "got_five_rooms", currentRoomId), {
+        [`players.${myUid}`]: p,
+        publicTiles,
+        turnPhase: "reveal",
+        turnIndex: nextIdx,
+        logs: [`${p.name} が比較：${selectedClueNum} と左から${slotIdx + 1}枚目 → ${resLabel}`, ...(roomData.logs || []).slice(0, 40)],
+        updatedAt: serverTimestamp()
+      });
+    }
+
+    $("btn-cancel-clue").addEventListener("click", () => {
+      selectedClueNum = null;
+      $("compare-slot-picker").classList.add("hidden");
+      render();
+    });
+    $("btn-ask-categorise").addEventListener("click", () => doCategorise());
+    $("btn-ask-compare").addEventListener("click", () => {
+      $("compare-slot-picker").classList.toggle("hidden");
+    });
+
+    // ─── GOT FIVE! 宣言 ───
+    $("btn-open-declare").addEventListener("click", () => {
+      document.querySelectorAll(".declare-input").forEach(el => el.value = "");
+      $("modal-declare").classList.remove("hidden");
+    });
+    $("btn-close-declare").addEventListener("click", () => {
+      $("modal-declare").classList.add("hidden");
+    });
+    $("btn-submit-declare").addEventListener("click", async () => {
+      const vals = [...document.querySelectorAll(".declare-input")].map(el => Number(el.value));
+      if (vals.some(v => !Number.isInteger(v) || v < 1 || v > MAX_NUM)) {
+        return alert(`1〜${MAX_NUM}の整数を5つすべて入力してください。`);
+      }
+      const p = roomData.players[myUid];
+      const sortedGuess = [...vals].sort((a, b) => a - b);
+      const isCorrect = p.hand.every((n, i) => n === sortedGuess[i]);
+
+      $("modal-declare").classList.add("hidden");
+
+      if (isCorrect) {
+        await updateDoc(doc(db, "got_five_rooms", currentRoomId), {
+          phase: "finished",
+          winnerUid: myUid,
+          logs: [`🎉 ${p.name} が「GOT FIVE!」完全一致！ [${p.hand.join(", ")}]`, ...(roomData.logs || []).slice(0, 40)],
+          updatedAt: serverTimestamp()
+        });
+      } else {
+        const playersCopy = structuredClone(roomData.players);
+        playersCopy[myUid].eliminated = true;
+        const alive = roomData.playerOrder.filter(uid => !playersCopy[uid].eliminated);
+
+        const updates = {
+          [`players.${myUid}.eliminated`]: true,
+          logs: [`💥 ${p.name} の宣言 [${sortedGuess.join(", ")}] は不正解！脱落しました。`, ...(roomData.logs || []).slice(0, 40)],
+          updatedAt: serverTimestamp()
+        };
+
+        if (alive.length === 1) {
+          updates.phase = "finished";
+          updates.winnerUid = alive[0];
+          updates.logs.unshift(`🏆 最後の生存者 ${playersCopy[alive[0]].name} の勝利！`);
+        } else if (roomData.playerOrder[roomData.turnIndex] === myUid) {
+          updates.turnIndex = nextAliveIndex(roomData.turnIndex, playersCopy, roomData.playerOrder);
+          updates.turnPhase = "reveal";
+        }
+        await updateDoc(doc(db, "got_five_rooms", currentRoomId), updates);
+      }
+    });
+
+    // ─── ボード操作ボタン ───
+    $("btn-clear-initial").addEventListener("click", () => {
+      if (!roomData) return;
+      (roomData.publicTiles || []).forEach(n => { memoState[n] = 1; });
+      roomData.playerOrder.forEach(uid => {
+        const p = roomData.players[uid];
+        if (uid !== myUid) {
+          (p.hand || []).forEach(n => { memoState[n] = 1; });
+        }
+        Object.values(p.categorised || {}).forEach(arr => arr.forEach(n => { memoState[n] = 1; }));
+        Object.values(p.compared || {}).forEach(arr => arr.forEach(o => { memoState[o.num] = 1; }));
+      });
+      renderMemoBoard();
+    });
+
+    $("btn-toggle-eraser").addEventListener("click", () => {
+      eraserMode = !eraserMode;
+      const btn = $("btn-toggle-eraser");
+      btn.classList.toggle("eraser-active", eraserMode);
+      btn.innerHTML = eraserMode ? "<span>🧽</span><span>消しゴム: ON</span>" : "<span>🧽</span><span>消しゴム: OFF</span>";
+      $("memo-hint").textContent = eraserMode
+        ? "🧽 消しゴムON：暗転されたマスをタップすると、元の明るい状態に戻ります。"
+        : "※タップで「暗転（消去）⇔ 明るく戻す」。消しゴムON時はタップで確実に明るい状態に戻します。";
+    });
+
+    $("btn-reset-memo").addEventListener("click", () => {
+      memoState = {};
+      renderMemoBoard();
+    });
+
+    // ─── 描画ヘルパー ───
+    function tileHtml(num, size = "md", extraCls = "") {
+      const t = TILE_MAP[num];
+      const c = COLOR_META[t.color].cls;
+      const sz = size === "sm"
+        ? "w-10 h-11 text-sm rounded-t-lg rounded-b border-2"
+        : "w-11 h-12 text-base rounded-t-xl rounded-b border-2";
+      return `
+        <div class="${c} ${sz} ${extraCls} flex flex-col items-center justify-center font-black leading-none shadow-sm shrink-0">
+          <span class="num-outline">${t.num}</span>
+          ${dotsHtml(t.dots)}
+        </div>
+      `;
+    }
+
+    function backTileHtml(colorId, idx) {
+      const meta = COLOR_META[colorId];
+      return `
+        <div class="flex flex-col items-center gap-0.5">
+          <div class="${meta.cls} w-11 h-12 rounded-t-xl rounded-b border-2 flex flex-col items-center justify-center font-black leading-none shadow-sm shrink-0">
+            <span class="text-lg num-outline">?</span>
+            <span class="text-[9px] num-outline">${meta.label}</span>
+          </div>
+          <span class="text-[10px] font-bold text-stone-600">左${idx + 1}・${meta.label}</span>
+        </div>
+      `;
+    }
+
+    function render() {
+      if (!roomData) return;
+      if (roomData.phase === "lobby") {
+        showView("lobby");
+        $("lobby-count").textContent = `${roomData.playerOrder.length} / ${MAX_PLAYERS}`;
+        $("lobby-players").innerHTML = roomData.playerOrder.map(uid => `
+          <li class="flex items-center justify-between px-3 py-2 rounded-xl bg-amber-50 border border-amber-900/10 font-bold text-sm">
+            <span>${roomData.players[uid].name}${uid === myUid ? "（あなた）" : ""}</span>
+            ${uid === roomData.hostUid ? '<span class="text-[10px] bg-amber-900 text-white px-2 py-0.5 rounded-full">HOST</span>' : ""}
+          </li>
+        `).join("");
+        const isHost = roomData.hostUid === myUid;
+        $("btn-start-game").classList.toggle("hidden", !isHost);
+        $("btn-start-game").disabled = roomData.playerOrder.length < 2;
+        $("lobby-hint").textContent = isHost ? `2〜${MAX_PLAYERS}人揃ったらスタートできます。` : "ホストが開始するまでお待ちください。";
+        return;
+      }
+
+      showView("game");
+      const activeUid = roomData.playerOrder[roomData.turnIndex];
+      const isMyTurn = roomData.phase === "playing" && activeUid === myUid && !roomData.players[myUid].eliminated;
+      const myPlayer = roomData.players[myUid];
+
+      $("my-color-order-bar").innerHTML = `<span class="mr-1">見えないコマの色順：</span>` +
+        myPlayer.hand.map((n, i) => {
+          const m = COLOR_META[TILE_MAP[n].color];
+          return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-white text-[10px]" style="background:${m.hex};">${i + 1}.${m.label}</span>${i < 4 ? '<span class="text-stone-400">→</span>' : ""}`;
+        }).join("");
+
+      if (roomData.phase === "finished") {
+        const wName = roomData.players[roomData.winnerUid]?.name || "勝者";
+        $("turn-text").textContent = `🏆 ゲーム終了！勝者：${wName}`;
+        $("status-banner").className = "rounded-2xl p-3 font-black text-sm shadow-sm flex items-center justify-between bg-emerald-700 text-white";
+        $("btn-open-declare").classList.add("hidden");
+        $("post-game-bar").classList.remove("hidden");
+      } else {
+        const tName = roomData.players[activeUid]?.name || "";
+        const phaseLabel = roomData.turnPhase === "reveal" ? "①山札から1枚公開" : "②公開タイルでヒント";
+        $("turn-text").textContent = isMyTurn ? `あなたの番：${phaseLabel}` : `${tName} の番：${phaseLabel}`;
+        $("status-banner").className = isMyTurn
+          ? "rounded-2xl p-3 font-black text-sm shadow-sm flex items-center justify-between bg-amber-700 text-white"
+          : "rounded-2xl p-3 font-bold text-sm shadow-sm flex items-center justify-between bg-amber-900 text-white";
+        $("btn-open-declare").classList.toggle("hidden", myPlayer.eliminated);
+        $("post-game-bar").classList.add("hidden");
+      }
+
+      let totalDeck = 0;
+      $("draw-controls").innerHTML = COLORS.map(c => {
+        const cnt = (roomData.decks[c.id] || []).length;
+        totalDeck += cnt;
+        const canDraw = isMyTurn && roomData.turnPhase === "reveal" && cnt > 0;
+        return `
+          <button data-color="${c.id}" class="${c.cls} py-1.5 rounded-lg border-2 font-black text-xs shadow-sm disabled:opacity-35" ${canDraw ? "" : "disabled"}>
+            <span class="num-outline">${c.label}</span><br><span class="text-[10px] font-normal">残${cnt}</span>
+          </button>
+        `;
+      }).join("");
+      $("deck-total").textContent = totalDeck;
+      $("draw-controls").querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => drawTileFromDeck(btn.dataset.color));
+      });
+
+      $("public-count").textContent = roomData.publicTiles.length;
+      $("public-tiles").innerHTML = roomData.publicTiles.map(num => {
+        const isSelected = selectedClueNum === num;
+        const clickable = isMyTurn && roomData.turnPhase === "ask";
+        return `
+          <button data-num="${num}" class="${clickable ? "cursor-pointer hover:scale-105" : "cursor-default"} ${isSelected ? "ring-4 ring-indigo-600 rounded-lg" : ""}" ${clickable ? "" : "disabled"}>
+            ${tileHtml(num, "md")}
+          </button>
+        `;
+      }).join("");
+      if (isMyTurn && roomData.turnPhase === "ask") {
+        $("public-tiles").querySelectorAll("button").forEach(btn => {
+          btn.addEventListener("click", () => {
+            selectedClueNum = Number(btn.dataset.num);
+            $("compare-slot-picker").classList.add("hidden");
+            render();
+          });
+        });
+      }
+
+      const showCluePanel = isMyTurn && roomData.turnPhase === "ask";
+      $("clue-panel").classList.toggle("hidden", !showCluePanel);
+      if (showCluePanel) {
+        $("selected-clue-tile-label").textContent = selectedClueNum != null
+          ? `${selectedClueNum}（${COLOR_META[TILE_MAP[selectedClueNum].color].label}・${dotsStr(TILE_MAP[selectedClueNum].dots)}）`
+          : "上の公開タイルを1枚タップ";
+        $("btn-ask-categorise").disabled = selectedClueNum == null;
+        $("btn-ask-compare").disabled = selectedClueNum == null;
+        $("compare-slots").innerHTML = myPlayer.hand.map((n, idx) => `
+          <button data-slot="${idx}" class="py-1.5 rounded-lg bg-teal-600 text-white text-xs font-black hover:bg-teal-500">
+            左${idx + 1} (${COLOR_META[TILE_MAP[n].color].label})
+          </button>
+        `).join("");
+        $("compare-slots").querySelectorAll("button").forEach(btn => {
+          btn.addEventListener("click", () => doCompare(Number(btn.dataset.slot)));
+        });
+      }
+
+      $("my-elim-badge").classList.toggle("hidden", !myPlayer.eliminated);
+      const revealMyHand = roomData.phase === "finished" || myPlayer.eliminated;
+
+      let myCatRow = `<div class="grid grid-cols-6 gap-1 text-[10px]">`;
+      for (let i = 0; i <= 5; i++) {
+        const items = (myPlayer.categorised[i] || []).map(n =>
+          `<div class="${COLOR_META[TILE_MAP[n].color].cls} rounded px-1 py-0.5 text-center font-black num-outline">${n}</div>`
+        ).join("");
+        myCatRow += `<div class="bg-amber-50 border border-dashed border-amber-900/20 rounded p-0.5 min-h-[24px] space-y-0.5">${items || `<span class="text-stone-300 block text-center">${i + 1}</span>`}</div>`;
+      }
+      myCatRow += `</div>`;
+
+      const myHandRow = `<div class="grid grid-cols-5 gap-1.5 justify-items-center">` +
+        myPlayer.hand.map((n, idx) => {
+          const cmp = (myPlayer.compared[idx] || []).map(c =>
+            `<span class="inline-block text-[10px] font-black px-1 rounded ${c.match ? "bg-emerald-100 text-emerald-800 border border-emerald-400" : "bg-rose-100 text-rose-800 border border-rose-400"}">${c.num}:${c.match ? "○" : "×"}</span>`
+          ).join(" ");
+          return `
+            <div class="flex flex-col items-center gap-1">
+              ${revealMyHand ? tileHtml(n, "md") : backTileHtml(TILE_MAP[n].color, idx)}
+              <div class="flex flex-wrap justify-center gap-0.5 min-h-[16px]">${cmp}</div>
+            </div>
+          `;
+        }).join("") +
+        `</div>`;
+
+      $("my-stand-area").innerHTML = myCatRow + myHandRow;
+
+      const opponents = roomData.playerOrder.filter(uid => uid !== myUid);
+      $("opponents-area").innerHTML = opponents.map(uid => {
+        const p = roomData.players[uid];
+        const isTurn = roomData.phase === "playing" && activeUid === uid;
+        return `
+          <div class="bg-white rounded-2xl border-2 ${isTurn ? "border-amber-600" : "border-amber-900/15"} p-2.5 shadow-sm space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black">${p.name}</span>
+              ${p.eliminated ? '<span class="text-[10px] font-black bg-stone-800 text-white px-1.5 py-0.5 rounded-full">脱落</span>' : (isTurn ? '<span class="text-[10px] font-black bg-amber-600 text-white px-1.5 py-0.5 rounded-full">手番</span>' : "")}
+            </div>
+            <div class="flex gap-1 justify-between">
+              ${p.hand.map(n => tileHtml(n, "sm")).join("")}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      $("game-logs").innerHTML = (roomData.logs || []).map(l => `<li class="border-b border-stone-100 pb-1">${l}</li>`).join("");
+
+      document.querySelectorAll(".guess-input").forEach(el => {
+        const idx = Number(el.dataset.guessIdx);
+        if (el.value !== guessDrafts[idx]) el.value = guessDrafts[idx];
+      });
+
+      renderMemoBoard();
+    }
+
+    function renderMemoBoard() {
+      if (!roomData) return;
+      $("memo-board").innerHTML = COLORS.map(c => {
+        const nums = ALL_TILES.filter(t => t.color === c.id);
+        return `
+          <div class="flex gap-1 items-center min-w-[580px]">
+            <div class="w-8 h-8 rounded-md flex items-center justify-center text-[10px] font-black text-white shrink-0 border border-black/15 shadow-sm" style="background:${c.hex};">
+              ${c.label}
+            </div>
+            ${nums.map(t => {
+              const isOut = memoState[t.num] === 1;
+              return `
+                <button data-memo="${t.num}" class="board-arch-tile ${c.cls} ${isOut ? "memo-out" : ""} w-8 h-9 text-[12px] font-black leading-none flex flex-col items-center justify-center shrink-0">
+                  <span class="num-outline">${t.num}</span>
+                  ${dotsHtml(t.dots)}
+                </button>
+              `;
+            }).join("")}
+          </div>
+        `;
+      }).join("");
+
+      $("memo-board").querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const n = Number(btn.dataset.memo);
+          memoState[n] = eraserMode ? 0 : (memoState[n] === 1 ? 0 : 1);
+          renderMemoBoard();
+        });
+      });
+    }
+  </script>
+</body>
+</html>
