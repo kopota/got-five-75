@@ -11,14 +11,12 @@
       background: #efe6cf;
       color: #2b241d;
     }
-    /* 写真準拠のタイル色 */
     .tile-green  { background: #3f9c42; color: #fff; border-color: #2a6e2d; }
     .tile-purple { background: #b57eb7; color: #fff; border-color: #7c4d7e; }
     .tile-blue   { background: #4f98cf; color: #fff; border-color: #2f6a99; }
     .tile-red    { background: #d65b36; color: #fff; border-color: #9c381b; }
     .tile-yellow { background: #f29d1e; color: #fff; border-color: #b56f0a; }
 
-    /* 写真のボード風スタイル */
     .game-board-frame {
       background: #efe0a8;
       border: 3px solid #c9b571;
@@ -60,24 +58,41 @@
       color: #fff !important;
       border-color: #991b1b !important;
     }
+    /* 画像準拠の招待カード */
+    .invite-card {
+      background: #fdf9ea;
+      border: 2px dashed #e2be53;
+    }
   </style>
 </head>
 <body class="min-h-screen pb-16">
-  <div id="app" class="max-w-4xl mx-auto px-3 py-4">
+  <div id="app" class="max-w-4xl mx-auto px-3 py-4 space-y-3">
 
-    <!-- ヘッダー -->
-    <header class="flex items-center justify-between mb-3">
-      <div>
-        <h1 class="text-xl font-black tracking-tight text-amber-950">
-          GOT FIVE! 75 <span class="text-xs font-bold bg-amber-900 text-amber-50 px-2 py-0.5 rounded-full align-middle">5人用・オリジナル</span>
-        </h1>
-        <p class="text-xs text-amber-900/70">2〜5人・1〜75（5色×15枚）論理推理オンライン対戦</p>
-      </div>
-      <div id="room-badge" class="hidden text-right">
-        <span class="text-[10px] font-bold text-amber-900/70 block">ROOM</span>
-        <span id="room-code-display" class="text-lg font-black tracking-widest bg-white border-2 border-amber-900/20 px-2.5 py-0.5 rounded-lg">----</span>
-      </div>
+    <!-- タイトルヘッダー -->
+    <header class="text-center sm:text-left">
+      <h1 class="text-xl font-black tracking-tight text-amber-950">
+        GOT FIVE! 75 <span class="text-xs font-bold bg-amber-900 text-amber-50 px-2 py-0.5 rounded-full align-middle">5人用・オリジナル</span>
+      </h1>
+      <p class="text-xs text-amber-900/70">2〜5人・1〜75（5色×15枚）論理推理オンライン対戦</p>
     </header>
+
+    <!-- ルーム情報バー（ロビー／ゲーム中共通・画像準拠のダークバー＋↻更新ボタン） -->
+    <div id="room-topbar" class="hidden rounded-2xl bg-[#1e2631] text-white px-4 py-3 flex items-center justify-between shadow-md">
+      <div>
+        <div class="text-base font-black tracking-wide">
+          ルーム：<span id="room-code-display" class="text-amber-400 tracking-widest">----</span>
+        </div>
+        <div id="topbar-sub" class="text-[11px] text-slate-300 font-bold">ロビー待機中</div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-open-share-page" class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 text-xs font-black">
+          QR招待
+        </button>
+        <button id="btn-refresh-room" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 border border-slate-500 text-white text-xs font-black active:scale-95">
+          ↻ 更新
+        </button>
+      </div>
+    </div>
 
     <!-- ホーム画面 -->
     <section id="view-home" class="bg-white rounded-2xl shadow-sm border border-amber-900/15 p-5 space-y-4">
@@ -88,8 +103,8 @@
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-        <button id="btn-create-room" class="w-full py-3.5 rounded-xl bg-amber-900 text-white font-black shadow hover:bg-amber-800 active:scale-[0.98]">
-          新しい部屋を作る
+        <button id="btn-open-master-modal" class="w-full py-3.5 rounded-xl bg-amber-900 text-white font-black shadow hover:bg-amber-800 active:scale-[0.98]">
+          👑 新しい部屋を作る（マスター）
         </button>
 
         <div class="flex gap-2">
@@ -105,27 +120,73 @@
         <p class="font-bold text-amber-950">■ ルール概要（5人用・75枚拡張版）</p>
         <p>・75枚のタイル（緑・紫・水色・赤・黄の5色×各15枚・各1〜3ドット）から各プレイヤー5枚（各色1枚）を伏せて昇順に並べる。</p>
         <p>・自分の5枚は見えず、他人の5枚はすべて見える。</p>
-        <p>・手番で「①山札から1枚公開」→「②公開タイル1枚を使って分類（CATEGORISE）か比較（COMPARE）」。</p>
-        <p>・いつでも「GOT FIVE!」宣言可能。5枚完全一致で即勝利、1つでも違うと脱落。</p>
+        <p>・部屋の作成はマスター（添田）専用。参加者はURL・QRコード・4桁コードで入室できます。</p>
       </div>
     </section>
 
-    <!-- ロビー画面 -->
-    <section id="view-lobby" class="hidden bg-white rounded-2xl shadow-sm border border-amber-900/15 p-5 space-y-4">
+    <!-- ロビー画面（画像準拠：招待QRカード＋参加メンバー） -->
+    <section id="view-lobby" class="hidden space-y-3">
+
+      <!-- 友達を招待（QRコード・URL）カード -->
+      <div class="invite-card rounded-2xl p-4 space-y-3 shadow-sm">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-black text-amber-950">🔗 友達を招待（QRコード・URL）</h3>
+          <button id="btn-open-share-page-lobby" class="text-[11px] font-black text-amber-800 underline">
+            別ページで大きく表示
+          </button>
+        </div>
+        <div class="flex gap-3 items-center">
+          <div class="bg-white p-2 rounded-xl border border-amber-900/15 shrink-0 text-center shadow-sm">
+            <img id="lobby-qr-img" src="" alt="招待QRコード" class="w-24 h-24 mx-auto" />
+            <span class="block text-[10px] text-stone-500 font-bold mt-1">スマホで読み取り</span>
+          </div>
+          <div class="flex-1 min-w-0 space-y-2">
+            <div id="lobby-invite-url" class="bg-white border border-stone-200 rounded-xl px-2.5 py-2 text-[11px] font-mono text-stone-700 break-all">
+              ---
+            </div>
+            <button id="btn-copy-url" class="w-full py-2 rounded-xl bg-white hover:bg-stone-50 border border-stone-300 text-stone-800 text-xs font-black shadow-sm active:scale-95">
+              🔗 URLをコピー
+            </button>
+            <button id="btn-line-share" class="w-full py-2 rounded-xl bg-[#06C755] hover:bg-[#05b34c] text-white text-xs font-black shadow-sm active:scale-95">
+              💬 LINE・SNSで送る
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 参加メンバーカード -->
+      <div class="bg-white rounded-2xl shadow-sm border border-amber-900/15 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-black">参加メンバー（<span id="lobby-count">0</span>人 / 最大5人）</h2>
+        </div>
+        <ul id="lobby-players" class="space-y-2"></ul>
+        <div class="space-y-2 pt-2">
+          <button id="btn-start-game" class="hidden w-full py-3.5 rounded-xl bg-[#e11d48] hover:bg-[#be123c] text-white font-black shadow disabled:opacity-40">
+            ゲームスタート！（2〜5人）
+          </button>
+          <button id="btn-leave-room" class="w-full py-3 rounded-xl bg-white hover:bg-stone-50 border-2 border-stone-200 text-stone-700 font-black">
+            退出する
+          </button>
+        </div>
+        <p id="lobby-hint" class="text-xs text-center text-stone-500">マスターがゲームを開始するまでお待ちください。</p>
+      </div>
+    </section>
+
+    <!-- 招待QR・URL専用サブページ（子もマスターもいつでも表示可能） -->
+    <section id="view-share" class="hidden bg-white rounded-2xl shadow-sm border border-amber-900/20 p-5 space-y-4 text-center">
       <div class="flex items-center justify-between">
-        <h2 class="text-base font-black">参加者ロビー（2〜5人）</h2>
-        <span id="lobby-count" class="text-xs font-bold bg-amber-100 text-amber-900 px-2.5 py-1 rounded-full">0 / 5</span>
+        <h2 class="text-base font-black text-amber-950">招待用ページ（ルーム：<span id="share-room-code">----</span>）</h2>
+        <button id="btn-close-share-page" class="px-3 py-1.5 rounded-lg bg-stone-200 text-stone-800 text-xs font-black">← 戻る</button>
       </div>
-      <ul id="lobby-players" class="space-y-2"></ul>
-      <div class="flex gap-2 pt-2">
-        <button id="btn-start-game" class="hidden flex-1 py-3.5 rounded-xl bg-amber-900 text-white font-black shadow hover:bg-amber-800 disabled:opacity-40">
-          ゲームスタート！
-        </button>
-        <button id="btn-leave-room" class="px-4 py-3.5 rounded-xl bg-stone-200 text-stone-800 font-bold hover:bg-stone-300">
-          退出
-        </button>
+      <div class="bg-amber-50 rounded-2xl p-5 border-2 border-dashed border-amber-400 inline-block mx-auto">
+        <img id="share-qr-img" src="" alt="招待QRコード" class="w-56 h-56 mx-auto bg-white p-2 rounded-xl shadow" />
+        <p class="text-xs font-bold text-amber-900 mt-2">カメラで読み取って参加</p>
       </div>
-      <p id="lobby-hint" class="text-xs text-center text-stone-500">ホストがゲームを開始するまでお待ちください。</p>
+      <div id="share-invite-url" class="bg-stone-100 border border-stone-300 rounded-xl p-3 text-xs font-mono text-stone-800 break-all">---</div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <button id="btn-share-copy" class="py-3 rounded-xl bg-amber-900 text-white text-sm font-black shadow">🔗 URLをコピー</button>
+        <button id="btn-share-line" class="py-3 rounded-xl bg-[#06C755] text-white text-sm font-black shadow">💬 LINE・SNSで送る</button>
+      </div>
     </section>
 
     <!-- ゲーム画面 -->
@@ -170,7 +231,7 @@
         </div>
       </div>
 
-      <!-- 自分のスタンド（色の順番を明記） -->
+      <!-- 自分のスタンド -->
       <div class="bg-white rounded-2xl border-2 border-amber-900/30 p-3 shadow-sm space-y-2">
         <div class="flex items-center justify-between flex-wrap gap-1">
           <span class="text-xs font-black text-amber-950">あなたのスタンド（左が小 → 右が大）</span>
@@ -183,7 +244,7 @@
       <!-- 他プレイヤーのスタンド -->
       <div id="opponents-area" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
 
-      <!-- 写真準拠 消すためのメモボード（クリーム背景・紫矢印＋仮メモ枠・アーチ型75枚） -->
+      <!-- 写真準拠 推理ボード（1〜75） -->
       <div class="game-board-frame rounded-2xl p-3 space-y-2.5">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <span class="text-xs font-black text-amber-950">推理ボード（1〜75）</span>
@@ -202,7 +263,6 @@
           </div>
         </div>
 
-        <!-- 紫の矢印＋5つの仮予想入力枠 -->
         <div class="relative pt-1 pb-2">
           <div class="relative flex items-center gap-1.5 px-6 z-10">
             <input data-guess-idx="0" type="text" placeholder="候補" class="guess-input guess-slot-box w-full h-11 px-1 text-center text-[11px] font-black text-slate-900 outline-none focus:ring-2 focus:ring-purple-500" />
@@ -218,7 +278,6 @@
         </div>
         <p class="text-[10px] text-amber-950/75 -mt-1.5">※上の白い枠には「12,17,72」のように当たりそうな候補数字を複数個メモできます。</p>
 
-        <!-- 75枚ボード（アーチ型タイル×15列×5行） -->
         <div id="memo-board" class="space-y-1.5 overflow-x-auto pb-1"></div>
         <p id="memo-hint" class="text-[10px] text-amber-950/80">※タップで「暗転（消去）⇔ 明るく戻す」。消しゴムON時はタップで確実に明るい状態に戻します。</p>
       </div>
@@ -229,12 +288,26 @@
         <ul id="game-logs" class="text-xs space-y-1 max-h-36 overflow-y-auto text-stone-700"></ul>
       </div>
 
-      <!-- ゲーム終了後コントロール -->
+      <!-- ゲーム終了後 -->
       <div id="post-game-bar" class="hidden flex gap-2">
         <button id="btn-rematch" class="flex-1 py-3 rounded-xl bg-amber-900 text-white font-black">もう一度遊ぶ</button>
         <button id="btn-back-home" class="px-4 py-3 rounded-xl bg-stone-200 text-stone-800 font-bold">ホームへ</button>
       </div>
     </section>
+
+    <!-- マスターパスワード入力モーダル -->
+    <div id="modal-master" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-xl">
+        <h3 class="text-base font-black text-amber-950">👑 マスター認証</h3>
+        <p class="text-xs text-stone-600">部屋を作成するにはマスターパスワードを入力してください。</p>
+        <input id="input-master-pass" type="password" placeholder="パスワード"
+          class="w-full px-3 py-2.5 rounded-xl border-2 border-amber-900/25 font-black outline-none focus:border-amber-700" />
+        <div class="flex gap-2">
+          <button id="btn-confirm-master" class="flex-1 py-2.5 rounded-xl bg-amber-900 text-white font-black">認証して部屋作成</button>
+          <button id="btn-cancel-master" class="px-4 py-2.5 rounded-xl bg-stone-200 text-stone-700 font-bold">閉じる</button>
+        </div>
+      </div>
+    </div>
 
     <!-- GOT FIVE! 宣言モーダル -->
     <div id="modal-declare" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
@@ -264,7 +337,6 @@
       getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // ▼ 既存プロジェクト quiz-c6e40 の設定（必要に応じて apiKey / appId 等をいいセン！側から転記）
     const firebaseConfig = {
     apiKey: "AIzaSyCvBKFwYfP-xG_HO3pT3xBvFfqswfu2qiM",
     authDomain: "quiz-c6e40.firebaseapp.com",
@@ -278,7 +350,8 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    // ─── 定数・タイル定義（5色×15枚＝計75枚・最大5人） ───
+    // ─── 定数・設定 ───
+    const MASTER_PASSWORD = "soeta";
     const MAX_NUM = 75;
     const MAX_PLAYERS = 5;
 
@@ -290,8 +363,6 @@
       { id: "yellow", label: "黄",   cls: "tile-yellow", hex: "#f29d1e" }
     ];
 
-    // 1〜75: 色 = (n - 1) % 5, ドット = (Math.floor((n - 1) / 5) % 3) + 1
-    // 13〜15列目: 緑(61,66,71), 紫(62,67,72), 水色(63,68,73), 赤(64,69,74), 黄(65,70,75)
     function buildAllTiles() {
       const list = [];
       for (let n = 1; n <= MAX_NUM; n++) {
@@ -327,8 +398,46 @@
     let memoState = {};
     let eraserMode = false;
     let guessDrafts = ["", "", "", "", ""];
+    let lastMainView = "lobby";
 
     const $ = id => document.getElementById(id);
+
+    // 招待URL・QR生成ヘルパー
+    function getInviteUrl(code) {
+      const base = window.location.origin + window.location.pathname;
+      return `${base}?room=${encodeURIComponent(code)}`;
+    }
+    function getQrImgUrl(text, size = 240) {
+      return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(text)}`;
+    }
+    function syncUrlRoom(code) {
+      const url = new URL(window.location.href);
+      if (code) {
+        url.searchParams.set("room", code);
+        sessionStorage.setItem("got_five_active_room", code);
+      } else {
+        url.searchParams.delete("room");
+        sessionStorage.removeItem("got_five_active_room");
+      }
+      window.history.replaceState({}, "", url.toString());
+    }
+
+    async function copyInviteUrl() {
+      if (!currentRoomId) return;
+      const url = getInviteUrl(currentRoomId);
+      try {
+        await navigator.clipboard.writeText(url);
+        alert("招待URLをコピーしました！\n" + url);
+      } catch {
+        prompt("以下のURLをコピーしてください：", url);
+      }
+    }
+    function shareViaLine() {
+      if (!currentRoomId) return;
+      const url = getInviteUrl(currentRoomId);
+      const text = `GOT FIVE! 75 で遊ぼう！\nルームコード: ${currentRoomId}\n${url}`;
+      window.open(`https://line.me/R/msg/text/?${encodeURIComponent(text)}`, "_blank", "noopener");
+    }
 
     document.querySelectorAll(".guess-input").forEach(input => {
       input.addEventListener("input", (e) => {
@@ -337,9 +446,28 @@
       });
     });
 
+    // 認証＋リロード時の自動ルーム復帰
     onAuthStateChanged(auth, async (user) => {
       if (user) {
         myUid = user.uid;
+        // URLの ?room=XXXX を最優先で読み込み、次に sessionStorage
+        const params = new URLSearchParams(window.location.search);
+        const paramRoom = params.get("room");
+        const savedRoom = sessionStorage.getItem("got_five_active_room");
+        const targetRoom = paramRoom || savedRoom;
+
+        if (targetRoom && /^\d{4}$/.test(targetRoom)) {
+          $("input-room-code").value = targetRoom;
+          const snap = await getDoc(doc(db, "got_five_rooms", targetRoom));
+          if (snap.exists()) {
+            const data = snap.data();
+            // 既に参加済みのメンバーならホームに戻さず自動復帰
+            if (data.players && data.players[myUid]) {
+              subscribeRoom(targetRoom);
+              return;
+            }
+          }
+        }
       } else {
         try {
           const res = await signInAnonymously(auth);
@@ -356,19 +484,42 @@
     }
 
     function showView(name) {
-      ["home", "lobby", "game"].forEach(v => {
+      ["home", "lobby", "game", "share"].forEach(v => {
         $("view-" + v).classList.toggle("hidden", v !== name);
       });
-      $("room-badge").classList.toggle("hidden", name === "home");
-      if (currentRoomId) $("room-code-display").textContent = currentRoomId;
+      $("room-topbar").classList.toggle("hidden", name === "home");
+      if (currentRoomId) {
+        $("room-code-display").textContent = currentRoomId;
+        $("share-room-code").textContent = currentRoomId;
+        const inv = getInviteUrl(currentRoomId);
+        $("lobby-invite-url").textContent = inv;
+        $("share-invite-url").textContent = inv;
+        $("lobby-qr-img").src = getQrImgUrl(inv, 180);
+        $("share-qr-img").src = getQrImgUrl(inv, 260);
+      }
     }
 
-    // ─── 部屋作成・参加 ───
-    $("btn-create-room").addEventListener("click", async () => {
+    // ─── マスター部屋作成モーダル ───
+    $("btn-open-master-modal").addEventListener("click", () => {
+      $("input-master-pass").value = "";
+      $("modal-master").classList.remove("hidden");
+      setTimeout(() => $("input-master-pass").focus(), 50);
+    });
+    $("btn-cancel-master").addEventListener("click", () => {
+      $("modal-master").classList.add("hidden");
+    });
+    $("btn-confirm-master").addEventListener("click", async () => {
+      const pass = $("input-master-pass").value;
+      if (pass !== MASTER_PASSWORD) {
+        return alert("マスターパスワードが違います。");
+      }
+      $("modal-master").classList.add("hidden");
+      await createRoomAsMaster();
+    });
+
+    async function createRoomAsMaster() {
       if (!myUid) return alert("認証中です。少し待って再度押してください。");
       const name = getMyName();
-      const btn = $("btn-create-room");
-      btn.disabled = true;
       try {
         let code = "";
         for (let i = 0; i < 10; i++) {
@@ -395,17 +546,16 @@
           decks: { green: [], purple: [], blue: [], red: [], yellow: [] },
           publicTiles: [],
           winnerUid: null,
-          logs: [`${name} が部屋を作成しました`],
+          logs: [`${name}（マスター）が部屋を作成しました`],
           updatedAt: serverTimestamp()
         });
         subscribeRoom(code);
       } catch (e) {
         alert("部屋作成エラー: " + e.message);
-      } finally {
-        btn.disabled = false;
       }
-    });
+    }
 
+    // ─── 参加処理（子はパスワード不要） ───
     $("btn-join-room").addEventListener("click", async () => {
       if (!myUid) return alert("認証中です。");
       const code = $("input-room-code").value.trim();
@@ -444,20 +594,65 @@
       }
     });
 
-    $("btn-leave-room").addEventListener("click", () => {
+    // ─── 招待URL・QR関連ボタン ───
+    $("btn-copy-url").addEventListener("click", copyInviteUrl);
+    $("btn-share-copy").addEventListener("click", copyInviteUrl);
+    $("btn-line-share").addEventListener("click", shareViaLine);
+    $("btn-share-line").addEventListener("click", shareViaLine);
+
+    $("btn-open-share-page").addEventListener("click", () => {
+      if (!$("view-lobby").classList.contains("hidden")) lastMainView = "lobby";
+      if (!$("view-game").classList.contains("hidden")) lastMainView = "game";
+      showView("share");
+    });
+    $("btn-open-share-page-lobby").addEventListener("click", () => {
+      lastMainView = "lobby";
+      showView("share");
+    });
+    $("btn-close-share-page").addEventListener("click", () => {
+      showView(lastMainView);
+    });
+
+    // ─── ↻ 更新ボタン（ホームに戻らず最新状態を再取得） ───
+    $("btn-refresh-room").addEventListener("click", async () => {
+      if (!currentRoomId) return;
+      const btn = $("btn-refresh-room");
+      btn.disabled = true;
+      btn.textContent = "↻ 更新中";
+      try {
+        const snap = await getDoc(doc(db, "got_five_rooms", currentRoomId));
+        if (snap.exists()) {
+          roomData = snap.data();
+          render();
+        } else {
+          alert("部屋が見つかりません。");
+        }
+      } catch (e) {
+        alert("更新エラー: " + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "↻ 更新";
+      }
+    });
+
+    function leaveCurrentRoom() {
       if (unsubRoom) { unsubRoom(); unsubRoom = null; }
       currentRoomId = null;
       roomData = null;
+      syncUrlRoom(null);
       showView("home");
-    });
+    }
+    $("btn-leave-room").addEventListener("click", leaveCurrentRoom);
+    $("btn-back-home").addEventListener("click", leaveCurrentRoom);
 
     function subscribeRoom(code) {
       if (unsubRoom) unsubRoom();
       currentRoomId = code;
+      syncUrlRoom(code);
       unsubRoom = onSnapshot(doc(db, "got_five_rooms", code), (snap) => {
         if (!snap.exists()) {
           alert("部屋が削除されました。");
-          showView("home");
+          leaveCurrentRoom();
           return;
         }
         roomData = snap.data();
@@ -519,18 +714,11 @@
     });
 
     $("btn-rematch").addEventListener("click", async () => {
-      if (roomData.hostUid !== myUid) return alert("ホストが再戦を開始できます。");
+      if (roomData.hostUid !== myUid) return alert("マスターが再戦を開始できます。");
       await startNewGame();
     });
 
-    $("btn-back-home").addEventListener("click", () => {
-      if (unsubRoom) { unsubRoom(); unsubRoom = null; }
-      currentRoomId = null;
-      roomData = null;
-      showView("home");
-    });
-
-    // ─── アクション処理 ───
+    // ─── ゲーム進行ロジック ───
     function nextAliveIndex(fromIdx, players, order) {
       for (let step = 1; step <= order.length; step++) {
         const idx = (fromIdx + step) % order.length;
@@ -691,7 +879,7 @@
       renderMemoBoard();
     });
 
-    // ─── 描画ヘルパー ───
+    // ─── 描画処理 ───
     function tileHtml(num, size = "md", extraCls = "") {
       const t = TILE_MAP[num];
       const c = COLOR_META[t.color].cls;
@@ -721,23 +909,33 @@
 
     function render() {
       if (!roomData) return;
+
       if (roomData.phase === "lobby") {
-        showView("lobby");
-        $("lobby-count").textContent = `${roomData.playerOrder.length} / ${MAX_PLAYERS}`;
-        $("lobby-players").innerHTML = roomData.playerOrder.map(uid => `
-          <li class="flex items-center justify-between px-3 py-2 rounded-xl bg-amber-50 border border-amber-900/10 font-bold text-sm">
-            <span>${roomData.players[uid].name}${uid === myUid ? "（あなた）" : ""}</span>
-            ${uid === roomData.hostUid ? '<span class="text-[10px] bg-amber-900 text-white px-2 py-0.5 rounded-full">HOST</span>' : ""}
-          </li>
-        `).join("");
+        $("topbar-sub").textContent = "ロビー待機中";
+        if ($("view-share").classList.contains("hidden")) showView("lobby");
+        $("lobby-count").textContent = roomData.playerOrder.length;
+        $("lobby-players").innerHTML = roomData.playerOrder.map(uid => {
+          const isMaster = uid === roomData.hostUid;
+          return `
+            <li class="flex items-center justify-between px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-200 font-bold text-sm">
+              <span class="flex items-center gap-2">
+                <span class="w-3.5 h-3.5 rounded-full inline-block ${isMaster ? "bg-rose-500" : "bg-emerald-500"}"></span>
+                <span>${roomData.players[uid].name}${uid === myUid ? "（あなた）" : ""}</span>
+              </span>
+              ${isMaster ? '<span class="text-[11px] bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-0.5 rounded-full font-black">マスター</span>' : ""}
+            </li>
+          `;
+        }).join("");
         const isHost = roomData.hostUid === myUid;
         $("btn-start-game").classList.toggle("hidden", !isHost);
         $("btn-start-game").disabled = roomData.playerOrder.length < 2;
-        $("lobby-hint").textContent = isHost ? `2〜${MAX_PLAYERS}人揃ったらスタートできます。` : "ホストが開始するまでお待ちください。";
+        $("lobby-hint").textContent = isHost ? `2〜${MAX_PLAYERS}人揃ったらスタートできます。` : "マスターが開始するまでお待ちください。";
         return;
       }
 
-      showView("game");
+      $("topbar-sub").textContent = roomData.phase === "finished" ? "ゲーム終了" : "対戦中";
+      if ($("view-share").classList.contains("hidden")) showView("game");
+
       const activeUid = roomData.playerOrder[roomData.turnIndex];
       const isMyTurn = roomData.phase === "playing" && activeUid === myUid && !roomData.players[myUid].eliminated;
       const myPlayer = roomData.players[myUid];
